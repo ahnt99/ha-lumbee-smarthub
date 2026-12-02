@@ -1,7 +1,7 @@
 {
   "domain": "smarthub",
   "name": "Lumbee River SmartHub",
-  "codeowners": [],
+  "codeowners": ["@ahnt99"],
   "config_flow": true,
   "documentation": "https://github.com/ahnt99/ha-lumbee-smarthub",
   "integration_type": "hub",

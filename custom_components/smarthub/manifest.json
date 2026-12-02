@@ -3,7 +3,7 @@
   "name": "Lumbee River SmartHub",
   "codeowners": [],
   "config_flow": true,
-  "documentation": "https://lumbeeriver.smarthub.coop/ui/",
+  "documentation": "https://github.com/ahnt99/ha-lumbee-smarthub",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "requirements": [],

@@ -1,0 +1,11 @@
+{
+  "domain": "smarthub",
+  "name": "Lumbee River SmartHub",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://lumbeeriver.smarthub.coop/ui/",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}

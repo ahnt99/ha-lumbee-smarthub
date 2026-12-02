@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lumbee River SmartHub",
+        "description": "Sign in with your SmartHub account",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "SmartHub rejected these credentials.",
+      "cannot_connect": "Could not reach lumbeeriver.smarthub.coop.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This SmartHub account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SmartHub options",
+        "data": {
+          "update_interval_hours": "Pull interval (hours)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_usage": { "name": "Current cycle usage" },
+      "last_bill": { "name": "Last bill usage" },
+      "account": { "name": "Amount due" }
+    }
+  }
+}

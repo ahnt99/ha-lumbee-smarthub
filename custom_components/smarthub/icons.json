@@ -1,0 +1,27 @@
+{
+  "entity_component": {
+    "_": {
+      "name": "Lumbee River EMC SmartHub",
+      "icon": "mdi:flash-circle",
+      "state": {
+        "unknown": "No data"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_usage": {
+        "name": "Current cycle usage",
+        "icon": "mdi:lightning-bolt"
+      },
+      "last_bill": {
+        "name": "Last bill usage",
+        "icon": "mdi:file-document-outline"
+      },
+      "account": {
+        "name": "Amount due",
+        "icon": "mdi:cash"
+      }
+    }
+  }
+}

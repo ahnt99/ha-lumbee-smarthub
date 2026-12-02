@@ -69,6 +69,25 @@ Common keys: `electricVehicle`, `alwaysOn`, `spaceHeating`, `airConditioning`,
 
 ## Install
 
+### Via the Marketplace (Recommended)
+
+Starting with Home Assistant 2026.11, HACS is built into Home Assistant as the **Marketplace** (found under **Settings → Marketplace**). This repository is not in the default catalog yet, so add it as a custom repository (a GitHub connection is required for this step):
+
+1. Go to **Settings → Marketplace**
+2. In the upper-right corner, select **Add from link**
+3. Under **GitHub link**, enter:
+   ```
+   https://github.com/ahnt99/ha-lumbee-smarthub
+   ```
+4. Select **Add** (choose type **Integration** if prompted)
+5. Open **SmartHub (Lumbee River EMC)** in the list and click **Install**
+6. The setup flow opens automatically — enter your SmartHub login (email) and password. If you close it, add it under **Settings → Devices & Services**
+7. Optionally click **Configure** on the integration to change how often data is pulled
+
+> **On Home Assistant 2026.10 or older:** use HACS as before — **Integrations → ⋮ → Custom repositories**, add the URL above with category **Integration**, then **Download** and restart.
+
+### Manual Installation
+
 1. Copy `custom_components/smarthub/` into your Home Assistant `config/custom_components/` folder.
 2. Restart Home Assistant.
 3. **Settings → Devices & Services → Add Integration → “SmartHub (Lumbee River EMC)”**.

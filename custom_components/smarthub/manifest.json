@@ -4,6 +4,7 @@
   "codeowners": ["@ahnt99"],
   "config_flow": true,
   "documentation": "https://github.com/ahnt99/ha-lumbee-smarthub",
+  "issue_tracker": "https://github.com/ahnt99/ha-lumbee-smarthub/issues",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "requirements": [],

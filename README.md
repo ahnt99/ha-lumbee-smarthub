@@ -136,6 +136,9 @@ grid_options:
 
 ### Daily usage (last 60 days)
 
+Columns from `daily_usage`, a **live average line** computed in JS from the same
+attribute, and grey `Most / Least / Avg` labels via annotations:
+
 ```yaml
 type: custom:apexcharts-card
 section_mode: true
@@ -147,16 +150,49 @@ header:
 series:
   - entity: sensor.lumbee_river_emc_smarthub_current_cycle_usage
     type: column
-    name: kWh
+    name: Daily usage
     color: "#f0d24f"
+    unit: kWh
     data_generator: >
       return (() => {const du = hass.states['sensor.lumbee_river_emc_smarthub_current_cycle_usage'].attributes.daily_usage || [];return du.map(d => [new Date(d.date + 'T00:00:00').getTime(), d.kwh]);})()
+  - entity: sensor.lumbee_river_emc_smarthub_current_cycle_usage
+    name: Average
+    type: line
+    color: "#b0b0b0"
+    stroke_width: 2
+    unit: kWh/day
+    data_generator: >
+      return (() => {const st = hass.states['sensor.lumbee_river_emc_smarthub_current_cycle_usage'];const du = (st && st.attributes['daily_usage']) || [];if (!du.length) return [];const avg = du.reduce((a,b)=>a+b['kwh'],0)/du.length;const t0 = new Date(du[0]['date']+'T00:00:00').getTime();const t1 = new Date(du[du.length-1]['date']+'T00:00:00').getTime()+86400000;return [[t0, avg],[t1, avg]];})()
 apex_config:
   chart:
     height: 240
+  legend:
+    show: false
+  annotations:
+    points:
+      # static labels — regenerate when data changes (see dashboard/energy-view.yaml
+      # for fully-populated examples; x is epoch ms, y is kWh)
+      - x: 1795928400000
+        y: 104.2
+        label:
+          text: "Most: 104.2 kWh · Nov 29"
+          style:
+            background: "#616161"
+            color: "#ffffff"
   xaxis:
     type: datetime
+grid_options:
+  columns: full
 ```
+
+The 24-month bill chart is the same pattern driven by the
+`…last_bill_usage.attributes.monthly_history` attribute (key `cycle_start`) —
+the exact config is in [`dashboard/energy-view.yaml`](dashboard/energy-view.yaml).
+
+> **apexcharts-card 2.x gotchas:** every series must reference an `entity` even when
+> `data_generator` supplies the data; there is no `stats:` section any more; label/legend
+> `formatter` strings are never compiled (they break the card) — so any *text* labels must
+> be static, while lines/bars computed in `data_generator` stay live.
 
 ## Complete dashboard example
 

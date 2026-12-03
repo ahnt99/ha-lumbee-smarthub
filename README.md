@@ -158,6 +158,21 @@ apex_config:
     type: datetime
 ```
 
+## Complete dashboard example
+
+[`dashboard/energy-view.yaml`](dashboard/energy-view.yaml) is the full **Energy**
+sections-view shown above, ready to paste into a raw Lovelace config (or copy
+individual cards from). It needs:
+
+- [Mushroom](https://github.com/piitaya/lovelace-mushroom) cards (bill/usage tiles)
+- [ApexCharts card](https://github.com/RomRider/apexcharts-card) (breakdown donut,
+  60-day and 24-month bars with live average lines)
+
+Note: the grey `Most / Least / Avg` annotation labels are static text — they show
+the values at export time. Update them when your data changes or delete the
+`annotations` blocks; everything else (bars, donut slices, average lines, tiles)
+is computed live from the sensor attributes.
+
 ## How it works
 
 Plain HTTP against the endpoints the SmartHub web app itself uses:

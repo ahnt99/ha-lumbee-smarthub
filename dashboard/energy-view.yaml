@@ -1,0 +1,306 @@
+# SmartHub Energy dashboard — sections-view example (tablet dashboard).
+# Paste into your dashboard's raw config, or copy individual cards.
+# NOTE: the Most/Least/Avg annotation labels are static text baked from the
+# data at export time — refresh them when your usage changes, or delete the
+# annotation blocks if you only want the charts and the live average line.
+title: "Energy"
+path: "energy"
+icon: "mdi:chart-donut"
+type: "sections"
+max_columns: 2
+badges: "[]"
+sections:
+  - type: "grid"
+    columns: 3
+    cards:
+      - type: "custom:mushroom-template-card"
+        primary: "{{ states('sensor.lumbee_river_emc_smarthub_current_cycle_usage') | round(0) }} kWh"
+        secondary: "This cycle"
+        icon: "mdi:lightning-bolt"
+        icon_color: "amber"
+        entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+        tap_action:
+          action: "none"
+      - type: "custom:mushroom-template-card"
+        primary: "{{ state_attr('sensor.lumbee_river_emc_smarthub_current_cycle_usage', 'cost_so_far_usd') }} $"
+        secondary: "Cost so far"
+        icon: "mdi:cash"
+        icon_color: "green"
+        entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+        tap_action:
+          action: "none"
+      - type: "custom:mushroom-template-card"
+        primary: "{{ states('sensor.lumbee_river_emc_smarthub_amount_due') }} $"
+        secondary: "Due {{ state_attr('sensor.lumbee_river_emc_smarthub_amount_due', 'due_on') }}"
+        icon: "mdi:calendar-alert"
+        icon_color: "deep-orange"
+        entity: "sensor.lumbee_river_emc_smarthub_amount_due"
+        tap_action:
+          action: "none"
+      - type: "custom:mushroom-template-card"
+        primary: "{{ state_attr('sensor.lumbee_river_emc_smarthub_current_cycle_usage', 'days_left_in_cycle') }} days"
+        secondary: "Left in cycle"
+        icon: "mdi:calendar-clock"
+        icon_color: "grey"
+        entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+        tap_action:
+          action: "none"
+      - type: "custom:mushroom-template-card"
+        primary: "{{ states('sensor.lumbee_river_emc_smarthub_last_bill_usage') | round(0) }} kWh"
+        secondary: "Last bill: {{ state_attr('sensor.lumbee_river_emc_smarthub_last_bill_usage', 'bill_cost_usd') }} $"
+        icon: "mdi:file-document"
+        icon_color: "blue"
+        entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+        tap_action:
+          action: "none"
+      - type: "custom:mushroom-template-card"
+        primary: "{{ state_attr('sensor.lumbee_river_emc_smarthub_current_cycle_usage', 'projected_bill_usd') }} $"
+        secondary: "Projected bill"
+        icon: "mdi:chart-line"
+        icon_color: "red"
+        entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+        tap_action:
+          action: "none"
+    column_span: 2
+  - type: "grid"
+    columns: 1
+    cards:
+      - type: "custom:apexcharts-card"
+        chart_type: "donut"
+        section_mode: false
+        header:
+          show: true
+          title: "Appliance breakdown (last bill)"
+          show_states: false
+        series:
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "EV Charging"
+            color: "#2569c2"
+            unit: "kWh ($47)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['electricVehicle'] ? [['EV Charging', ab['electricVehicle']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Always On"
+            color: "#8069c2"
+            unit: "kWh ($46)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['alwaysOn'] ? [['Always On', ab['alwaysOn']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Space Heating"
+            color: "#d95f3b"
+            unit: "kWh ($12)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['spaceHeating'] ? [['Space Heating', ab['spaceHeating']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "A/C"
+            color: "#2dba52"
+            unit: "kWh ($6)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['airConditioning'] ? [['A/C', ab['airConditioning']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Water Heating"
+            color: "#e0a53b"
+            unit: "kWh ($6)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['waterHeating'] ? [['Water Heating', ab['waterHeating']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Cooking"
+            color: "#c2416f"
+            unit: "kWh ($11)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['cooking'] ? [['Cooking', ab['cooking']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Laundry"
+            color: "#4fb3a9"
+            unit: "kWh ($5)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['laundry'] ? [['Laundry', ab['laundry']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Entertainment"
+            color: "#7a8a99"
+            unit: "kWh ($5)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['entertainment'] ? [['Entertainment', ab['entertainment']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Refrigeration"
+            color: "#5b8def"
+            unit: "kWh ($1)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['refrigeration'] ? [['Refrigeration', ab['refrigeration']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Lighting"
+            color: "#f0d24f"
+            unit: "kWh ($1)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['lighting'] ? [['Lighting', ab['lighting']['kwh']]] : [];})()"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Other"
+            color: "#9e9e9e"
+            unit: "kWh ($22)"
+            data_generator: "return (() => {const ab = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.appliance_breakdown || {};return ab['other'] ? [['Other', ab['other']['kwh']]] : [];})()"
+        apex_config:
+          chart:
+            height: 360
+          legend:
+            position: "right"
+            fontSize: "12px"
+          plotOptions:
+            pie:
+              donut:
+                width: "60%"
+              customScale: 1.05
+        grid_options:
+          columns: "full"
+    column_span: 2
+  - type: "grid"
+    columns: 1
+    cards:
+      - type: "custom:apexcharts-card"
+        graph_span: "60days"
+        header:
+          show: true
+          title: "Daily usage"
+          show_states: false
+        series:
+          - type: "column"
+            name: "Daily usage"
+            color: "#f0d24f"
+            data_generator: "return (() => {const du = hass.states['sensor.lumbee_river_emc_smarthub_current_cycle_usage'].attributes.daily_usage || [];return du.map(d => [new Date(d.date + 'T00:00:00').getTime(), d.kwh]);})()"
+            entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+          - entity: "sensor.lumbee_river_emc_smarthub_current_cycle_usage"
+            name: "Average"
+            type: "line"
+            color: "#b0b0b0"
+            stroke_width: 2
+            unit: " kWh/day"
+            data_generator: "return (() => {const st = hass.states['sensor.lumbee_river_emc_smarthub_current_cycle_usage'];const du = (st && st.attributes['daily_usage']) || [];if (!du.length) return [];const avg = du.reduce((a,b)=>a+b['kwh'],0)/du.length;const t0 = new Date(du[0]['date']+'T00:00:00').getTime();const t1 = new Date(du[du.length-1]['date']+'T00:00:00').getTime()+86400000;return [[t0, avg],[t1, avg]];})()"
+        apex_config:
+          chart:
+            height: 240
+          xaxis:
+            type: "datetime"
+          legend:
+            show: false
+          markers:
+            size:
+              - 0
+              - 0
+              - 6
+              - 6
+            strokeWidth: 1
+            hover:
+              size: 8
+          dataLabels:
+            background:
+              enabled: true
+            style:
+              fontSize: "11px"
+              colors:
+                - "#212121"
+          annotations:
+            points:
+              - x: 1795928400000
+                y: 104.16
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Most: 104.16 kWh \u00b7 Nov 29"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+              - x: 1792900800000
+                y: 17.18
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Least: 17.18 kWh \u00b7 Oct 25"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+              - x: 1793421000000.0
+                y: 47.68266666666667
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Avg: 47.7 kWh/day"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+        grid_options:
+          columns: "full"
+          rows: 6
+        section_mode: true
+  - type: "grid"
+    columns: 1
+    cards:
+      - type: "custom:apexcharts-card"
+        graph_span: "26months"
+        header:
+          show: true
+          title: "Bill history (24 months)"
+          show_states: false
+        series:
+          - type: "column"
+            name: "Monthly bill"
+            color: "#2dba52"
+            data_generator: "return (() => {const mh = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'].attributes.monthly_history || [];return mh.map(m => [new Date(m.cycle_start + 'T00:00:00').getTime(), m.kwh]);})()"
+            entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+          - entity: "sensor.lumbee_river_emc_smarthub_last_bill_usage"
+            name: "Average"
+            type: "line"
+            color: "#b0b0b0"
+            stroke_width: 2
+            unit: " kWh/bill"
+            data_generator: "return (() => {const st = hass.states['sensor.lumbee_river_emc_smarthub_last_bill_usage'];const du = (st && st.attributes['monthly_history']) || [];if (!du.length) return [];const avg = du.reduce((a,b)=>a+b['kwh'],0)/du.length;const t0 = new Date(du[0]['cycle_start']+'T00:00:00').getTime();const t1 = new Date(du[du.length-1]['cycle_start']+'T00:00:00').getTime()+86400000;return [[t0, avg],[t1, avg]];})()"
+        apex_config:
+          chart:
+            height: 240
+          xaxis:
+            type: "datetime"
+          legend:
+            show: false
+          markers:
+            size:
+              - 0
+              - 0
+              - 6
+              - 6
+            strokeWidth: 1
+            hover:
+              size: 8
+          dataLabels:
+            background:
+              enabled: true
+            style:
+              fontSize: "11px"
+              colors:
+                - "#212121"
+          annotations:
+            points:
+              - x: 1768021200000
+                y: 2256.0
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Highest: 2256 kWh \u00b7 Jan '26"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+              - x: 1749528000000
+                y: 1072.0
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Lowest: 1072 kWh \u00b7 Jun '25"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+              - x: 1761453000000.0
+                y: 1460.75
+                marker:
+                  strokeColor: "#9e9e9e"
+                  fillColor: "var(--card-background-color)"
+                label:
+                  text: "Avg: 1461 kWh/bill"
+                  style:
+                    background: "#616161"
+                    color: "#ffffff"
+        grid_options:
+          columns: "full"
+          rows: 6
+        section_mode: true

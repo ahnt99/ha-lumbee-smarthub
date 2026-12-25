@@ -14,7 +14,7 @@ sections:
     columns: 3
     cards:
       - type: "custom:mushroom-template-card"
-        primary: "{{ states('sensor.lumbee_river_emc_smarthub_current_cycle_usage') | round(0) }} kWh"
+        primary: "{{ states('sensor.lumbee_river_emc_smarthub_current_cycle_usage') | float(0) | round(0) }} kWh"
         secondary: "This cycle"
         icon: "mdi:lightning-bolt"
         icon_color: "amber"
@@ -46,7 +46,7 @@ sections:
         tap_action:
           action: "none"
       - type: "custom:mushroom-template-card"
-        primary: "{{ states('sensor.lumbee_river_emc_smarthub_last_bill_usage') | round(0) }} kWh"
+        primary: "{{ states('sensor.lumbee_river_emc_smarthub_last_bill_usage') | float(0) | round(0) }} kWh"
         secondary: "Last bill: {{ state_attr('sensor.lumbee_river_emc_smarthub_last_bill_usage', 'bill_cost_usd') }} $"
         icon: "mdi:file-document"
         icon_color: "blue"
@@ -223,6 +223,36 @@ sections:
           columns: "full"
           rows: 6
         section_mode: true
+        card_mod:
+          style: |
+            {% set st = states['sensor.lumbee_river_emc_smarthub_current_cycle_usage'] %}
+            {% set du = (st.attributes.daily_usage if st else []) or [] %}
+            {% set MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+            {% set ns = namespace(n=0, total=0.0, lo=0.0, hi=0.0, lod='', hid='') %}
+            {% for d in du %}
+              {% if d.kwh is number %}
+                {% set ns.n = ns.n + 1 %}
+                {% set ns.total = ns.total + d.kwh %}
+                {% if ns.n == 1 or d.kwh < ns.lo %}{% set ns.lo = d.kwh %}{% set ns.lod = d.date %}{% endif %}
+                {% if ns.n == 1 or d.kwh > ns.hi %}{% set ns.hi = d.kwh %}{% set ns.hid = d.date %}{% endif %}
+              {% endif %}
+            {% endfor %}
+            {% set avg = (ns.total / ns.n) | round(1) if ns.n > 0 else 0 %}
+            {% set lday = (ns.lod.split('-') + ['0','0'])[:3] %}
+            {% set hday = (ns.hid.split('-') + ['0','0'])[:3] %}
+            .wrapper::after {
+              content: "Lowest: {{ ns.lo | round(1) }} kWh ({{ MON[lday[1] | int - 1] }} {{ lday[2] | int }})\A Avg: {{ avg }} kWh/day\A Most: {{ ns.hi | round(1) }} kWh ({{ MON[hday[1] | int - 1] }} {{ hday[2] | int }})";
+              display: block;
+              grid-row: 4;
+              padding: 8px 4px 2px;
+              border-top: 1px solid rgba(51, 65, 85, 0.16);
+              font-size: 1.1em;
+              font-weight: 600;
+              text-align: center;
+              white-space: pre-line;
+              line-height: 1.7;
+              letter-spacing: 0.1px;
+            }
   - type: "grid"
     columns: 1
     cards:
@@ -304,3 +334,33 @@ sections:
           columns: "full"
           rows: 6
         section_mode: true
+        card_mod:
+          style: |
+            {% set st = states['sensor.lumbee_river_emc_smarthub_last_bill_usage'] %}
+            {% set mh = (st.attributes.monthly_history if st else []) or [] %}
+            {% set MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+            {% set ns = namespace(n=0, total=0.0, lo=0.0, hi=0.0, lod='', hid='') %}
+            {% for m in mh %}
+              {% if m.kwh is number %}
+                {% set ns.n = ns.n + 1 %}
+                {% set ns.total = ns.total + m.kwh %}
+                {% if ns.n == 1 or m.kwh < ns.lo %}{% set ns.lo = m.kwh %}{% set ns.lod = m.cycle_start %}{% endif %}
+                {% if ns.n == 1 or m.kwh > ns.hi %}{% set ns.hi = m.kwh %}{% set ns.hid = m.cycle_start %}{% endif %}
+              {% endif %}
+            {% endfor %}
+            {% set avg = (ns.total / ns.n) | round(0) | int if ns.n > 0 else 0 %}
+            {% set lday = (ns.lod.split('-') + ['0','0'])[:3] %}
+            {% set hday = (ns.hid.split('-') + ['0','0'])[:3] %}
+            .wrapper::after {
+              content: "Lowest: {{ ns.lo | round(0) | int }} kWh ({{ MON[lday[1] | int - 1] }} '{{ lday[0][2:] }})\A Avg: {{ avg }} kWh/bill\A Most: {{ ns.hi | round(0) | int }} kWh ({{ MON[hday[1] | int - 1] }} '{{ hday[0][2:] }})";
+              display: block;
+              grid-row: 4;
+              padding: 8px 4px 2px;
+              border-top: 1px solid rgba(51, 65, 85, 0.16);
+              font-size: 1.1em;
+              font-weight: 600;
+              text-align: center;
+              white-space: pre-line;
+              line-height: 1.7;
+              letter-spacing: 0.1px;
+            }

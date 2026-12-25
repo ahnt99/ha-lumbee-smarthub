@@ -203,6 +203,7 @@ individual cards from). It needs:
 - [Mushroom](https://github.com/piitaya/lovelace-mushroom) cards (bill/usage tiles)
 - [ApexCharts card](https://github.com/RomRider/apexcharts-card) (breakdown donut,
   60-day and 24-month bars with live average lines)
+- [Card Mod](https://github.com/thomasloven/lovelace-card-mod) (live usage/bill statistics footers)
 
 Note: the grey `Most / Least / Avg` annotation labels are static text — they show
 the values at export time. Update them when your data changes or delete the

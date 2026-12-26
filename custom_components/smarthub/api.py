@@ -107,6 +107,140 @@ class SmartHub:
         bauth = {"Authorization": "Bearer " + wc["tokenDetails"]["accessToken"], **headers}
         return api, uid, bauth
 
+    @staticmethod
+    def _native_date(ms):
+        if ms is None:
+            return None
+        return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+
+    async def _native_usage(self, auth, time_frame, start_ms, end_ms):
+        body = {
+            "timeFrame": time_frame,
+            "userId": self.username,
+            "screen": "USAGE_EXPLORER",
+            "includeDemand": False,
+            "serviceLocationNumber": self.service_location,
+            "accountNumber": self.account_id,
+            "industries": [BIDGELY_FUEL],
+            "startDateTime": start_ms,
+            "endDateTime": end_ms,
+            "selectedIndustry": BIDGELY_FUEL,
+        }
+        url = BASE + "/services/secured/utility-usage"
+        for _ in range(12):
+            result = await self._get_json(
+                url,
+                headers={**auth, "Content-Type": "application/json", "CassandraCacheable": "USE_CACHE"},
+                method="POST",
+                json=body,
+            )
+            if not isinstance(result, dict):
+                raise SmartHubException("native usage returned an invalid response")
+            status = result.get("status")
+            if status == "FAILED":
+                raise SmartHubException("native usage request failed")
+            if status != "PENDING":
+                return result.get("data") or {} if status == "COMPLETE" else result
+            url = BASE + "/services/secured/utility-usage/poll"
+            await asyncio.sleep(1)
+        raise SmartHubException("native usage polling timed out")
+
+    @staticmethod
+    def _native_points(payload):
+        rows = payload.get(BIDGELY_FUEL, []) if isinstance(payload, dict) else []
+        if isinstance(rows, dict):
+            rows = list(rows.values())
+        for row in rows:
+            for series in row.get("series", []):
+                points = series.get("data") or []
+                if points:
+                    return row, points
+        return None, []
+
+    async def _native_cycles(self, auth):
+        now_ms = int(time.time() * 1000)
+        start_ms = now_ms - 800 * 86400 * 1000
+        raw = await self._get_json(
+            f"{BASE}/services/secured/billing/history?account={self.account_id}&start={start_ms}&end={now_ms}",
+            headers=auth,
+        )
+        if not isinstance(raw, list):
+            raise SmartHubException("native billing history returned an invalid response")
+        cycles = []
+        for item in raw:
+            for bill in item.get("billOverviews", []):
+                for location in bill.get("serviceLocations", []):
+                    if str(location.get("serviceLocation")) != str(self.service_location):
+                        continue
+                    readings = location.get("readings") or []
+                    reading = next(
+                        (
+                            r for r in readings
+                            if r.get("service") == "ELEC"
+                            or r.get("serviceSummary", {}).get("industry") == BIDGELY_FUEL
+                        ),
+                        None,
+                    )
+                    if reading is None:
+                        continue
+                    usage = reading.get("billedUsage", reading.get("usage"))
+                    start = reading.get("previousReadDate")
+                    end = reading.get("presentReadDate")
+                    if usage is None or start is None or end is None:
+                        continue
+                    cycles.append({
+                        "intervalStartDateFormatted": self._native_date(start),
+                        "intervalEndDateFormatted": self._native_date(end),
+                        "consumption": usage,
+                        "cost": bill.get("originalBillAmount"),
+                        "itemizationDetailsList": [],
+                    })
+        cycles.sort(key=lambda c: c["intervalStartDateFormatted"])
+        return cycles
+
+    async def _native_update(self, auth):
+        now_ms = int(time.time() * 1000)
+        monthly = await self._native_usage(
+            auth, "MONTHLY", now_ms - 800 * 86400 * 1000, now_ms)
+        row, points = self._native_points(monthly)
+        current_kwh = None
+        current_start = None
+        if points:
+            point = max(points, key=lambda p: p.get("x", 0))
+            current_kwh = point.get("y")
+            interval = row.get("xToOrderedInterval", {}).get(str(point.get("x")), {}).get("interval", {})
+            current_start = self._native_date(interval.get("start"))
+
+        daily_raw = await self._native_usage(
+            auth, "DAILY", now_ms - 65 * 86400 * 1000, now_ms)
+        _, daily_points = self._native_points(daily_raw)
+        daily_map = {}
+        for point in daily_points:
+            date = self._native_date(point.get("x"))
+            if date:
+                daily_map[date] = {"date": date, "kwh": point.get("y"), "cost": None}
+        daily = sorted(daily_map.values(), key=lambda d: d["date"])[-60:]
+
+        cycles = await self._native_cycles(auth)
+        overview = await self._get_json(
+            f"{BASE}/services/secured/exposed/customer-overview?email={self.username}", headers=auth)
+        account = overview[0]
+        recent = cycles[-12:]
+        avg_kwh_values = [c["consumption"] for c in recent if c.get("consumption") is not None]
+        avg_cost_values = [c["cost"] for c in recent if c.get("cost") is not None]
+        projection = {
+            "currentConsumption": current_kwh,
+            "currentPrice": None,
+            "projectionPrice": None,
+            "projectionConsumption": None,
+            "daysLeft": None,
+            "billStartDateFormatted": current_start,
+            "billEndDateFormatted": None,
+            "averageBillingPrice": sum(avg_cost_values) / len(avg_cost_values) if avg_cost_values else None,
+            "averageBillingConsumption": sum(avg_kwh_values) / len(avg_kwh_values) if avg_kwh_values else None,
+        }
+        return {"cycles": cycles, "daily": daily, "projection": projection, "account": account}
+
     async def update(self) -> dict:
         auth = await self._require_login()
 
@@ -115,7 +249,11 @@ class SmartHub:
         self.account_id = acct["account"]
         self.service_location = acct["serviceLocations"][0]
 
-        api, uid, bauth = await self._bidgely_session()
+        try:
+            api, uid, bauth = await self._bidgely_session()
+        except SmartHubAuthError:
+            # Bidgely can reject its widget session while SmartHub's native API is healthy.
+            return await self._native_update(auth)
         now = int(time.time())
         chart_url = (
             f"{api}/v2.0/dashboard/users/{uid}/usage-chart-details?measurement-type={BIDGELY_FUEL}"

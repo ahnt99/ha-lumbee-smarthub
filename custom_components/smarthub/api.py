@@ -251,8 +251,8 @@ class SmartHub:
 
         try:
             api, uid, bauth = await self._bidgely_session()
-        except SmartHubAuthError:
-            # Bidgely can reject its widget session while SmartHub's native API is healthy.
+        except SmartHubException:
+            # Bidgely session failures can leave SmartHub's native API healthy.
             return await self._native_update(auth)
         now = int(time.time())
         chart_url = (
